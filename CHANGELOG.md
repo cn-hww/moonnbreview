@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Notebook-specific SARIF 2.1.0 projection with exact artifact URI encoding,
+  logical cell locations, complete evidence, gate/suppression/error mapping,
+  offline replay, explicit budgets and independent official-schema validation.
+
 - Exact witness approvals bound to the complete base and policy, strict replayable
   approval files, explicit pending/unused evidence and portable approvals/assess CLI.
 

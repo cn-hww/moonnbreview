@@ -2,6 +2,7 @@ import {
   "cn-hww/moonnbreview" @review,
   "cn-hww/moonnbreview/git" @snapshots,
   "cn-hww/moonnbreview/junit",
+  "cn-hww/moonnbreview/sarif",
   "moonbitlang/async/fs",
   "moonbitlang/core/env",
 }

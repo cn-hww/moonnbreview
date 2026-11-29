@@ -29,6 +29,10 @@ jobs:
       - run: moon run --deny-warn scripts/prepare-fixture.mbtx
       - run: moon run --deny-warn scripts/prepare-corpus.mbtx
       - run: moon run --deny-warn scripts/verify-acceptance.mbtx _build/acceptance
+      - run: python -m pip install jsonschema==4.26.0
+      - run: moon run --deny-warn scripts/verify-sarif.mbtx _build/sarif
+        env:
+          NBREVIEW_SCHEMA_PYTHON: python
       - run: moon run --deny-warn scripts/verify-release.mbtx
       - run: git diff --exit-code
       - uses: actions/upload-artifact@v4
@@ -36,4 +40,10 @@ jobs:
         with:
           name: notebook-acceptance-${{ matrix.os }}
           path: _build/acceptance
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notebook-sarif-${{ matrix.os }}
+          path: _build/sarif
           if-no-files-found: warn

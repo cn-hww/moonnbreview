@@ -32,7 +32,7 @@ async fn cli(target : String, entry : String, args : Array[String]) -> @shell.Ou
 
 async fn run(args : Array[String]) -> Int {
   guard args.length() >= 6 else {
-    fail("usage: ci-review.mbtx REPO OLD_REF NEW_REF MANIFEST|--discover NEW_OUTPUT_DIR [--policy FILE] [--gate FILE] [--target wasm|native]")
+    fail("usage: ci-review.mbtx REPO OLD_REF NEW_REF MANIFEST|--discover NEW_OUTPUT_DIR [--policy FILE] [--gate FILE] [--target wasm|native] [--sarif]")
   }
   let out = args[5]
   guard !out.is_empty() && !( @fs.exists(out) ) else {
@@ -42,8 +42,15 @@ async fn run(args : Array[String]) -> Int {
   let mut explicit_target = false
   let mut policy : String? = None
   let mut gate : String? = None
+  let mut sarif = false
   let mut i = 6
   while i < args.length() {
+    if args[i] == "--sarif" {
+      guard !sarif else { fail("--sarif may occur once") }
+      sarif = true
+      i += 1
+      continue
+    }
     guard i + 1 < args.length() else { fail("option requires a value") }
     match args[i] {
       "--policy" => { guard policy is None else { fail("duplicate --policy") }; policy = Some(args[i + 1]) }
@@ -100,7 +107,9 @@ async fn run(args : Array[String]) -> Int {
   @fs.write_file(out + "/report.json", report)
   let formats : Array[Json] = []
   let mut code = gate_code
-  for (format, filename) in [("markdown", "review.md"), ("junit", "junit.xml")] {
+  let renderers = [("markdown", "review.md"), ("junit", "junit.xml")]
+  if sarif { renderers.push(("sarif", "review.sarif")) }
+  for (format, filename) in renderers {
     let argv = ["replay", bundle_path, "--format", format]
     if format == "markdown" { argv.push("--focus-changes") }
     let rendered = cli(target, "cmd/batch", argv)
@@ -109,8 +118,10 @@ async fn run(args : Array[String]) -> Int {
     // expected document marker as well; never label diagnostic text as XML/MD.
     let valid = rendered.exit_code() == gate_code && (if format == "markdown" {
       payload.has_prefix("# Notebook batch review\n")
-    } else {
+    } else if format == "junit" {
       payload.has_prefix("<?xml ") || payload.has_prefix("<testsuite")
+    } else {
+      (@json.parse(payload, max_nesting_depth=80) catch { _ => Json::null() }) is Object(sarif_root) && sarif_root.get("version") == Some(Json("2.1.0")) && sarif_root.get("runs") is Some(Array(_))
     })
     if valid {
       @fs.write_file(out + "/" + filename, payload)

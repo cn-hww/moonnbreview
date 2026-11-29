@@ -1,5 +1,15 @@
 # Sources and licenses
 
+The optional SARIF projection is authored here. It follows the
+[OASIS SARIF 2.1.0 standard](https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html)
+and [GitHub's consumer documentation](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support),
+without copying their implementation, examples or tests. The unmodified official
+schema used by development checks is separately licensed under upstream OASIS
+License Terms/IPR policies; exact source, revision, hash and complete upstream
+license are retained in [third_party/sarif](third_party/sarif/README.md).
+The external development validator `jsonschema==4.26.0` is MIT; its CLI is invoked
+without copying or bundling Python implementation. It is not a runtime dependency.
+
 The project's implementation, tests and `.mbtx` automation are authored for this
 repository under MIT. No upstream implementation or tests were copied.
 

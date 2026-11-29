@@ -1,5 +1,8 @@
 # Command reference
 
+Both batch entries additionally accept `--format sarif` for review/check, and file
+batch replay. Existing exit codes apply. See [SARIF semantics](sarif.md).
+
 All entries support standalone `--help`/`-h` and `--version` (exit 0). From source,
 use `moon run cmd/ENTRY -- ARGUMENTS`. Native installed names are in [installation](install.md).
 File entries support Wasm, Wasm-GC, JS and native. Git entries support Wasm/native.

@@ -10,7 +10,7 @@ async fn main {
           #|Omit MANIFEST to discover changed lowercase .ipynb files automatically.
           #|discover REPO OLD_REF NEW_REF prints the selected manifest-2 only.
           #|check/bundle only: --gate FILE
-          #|review/check: --format json|junit|markdown
+          #|review/check: --format json|junit|markdown|sarif
           #|--focus-changes requires Markdown and may occur once.
           #|--source-hunks requires Markdown and excludes --focus-changes.
           #|Bundles have fixed JSON format; replay them with the file batch command.
@@ -35,7 +35,7 @@ async fn main {
     }
     guard args.length() >= 5 && ["review", "check", "bundle"].contains(args[1]) else {
       fail(
-        "usage: review|check|bundle REPO OLD_REF NEW_REF [MANIFEST] [--policy FILE] [--gate FILE] [--format json|junit|markdown] [--focus-changes] | discover REPO OLD_REF NEW_REF",
+        "usage: review|check|bundle REPO OLD_REF NEW_REF [MANIFEST] [--policy FILE] [--gate FILE] [--format json|junit|markdown|sarif] [--focus-changes] | discover REPO OLD_REF NEW_REF",
       )
     }
     let mut policy_path : String? = None
@@ -77,9 +77,9 @@ async fn main {
         "--format" => {
           guard args[1] != "bundle" &&
             format is None &&
-            ["json", "junit", "markdown"].contains(args[i + 1]) else {
+            ["json", "junit", "markdown", "sarif"].contains(args[i + 1]) else {
             fail(
-              "--format json|junit|markdown may occur once on review or check",
+              "--format json|junit|markdown|sarif may occur once on review or check",
             )
           }
           format = Some(args[i + 1])
@@ -125,6 +125,8 @@ async fn main {
         batch.to_bundle()
       } else if format == Some("junit") {
         @junit.render(batch)
+      } else if format == Some("sarif") {
+        @sarif.render(batch)
       } else if format == Some("markdown") {
         batch.to_markdown(focus_changes~, source_hunks~)
       } else {

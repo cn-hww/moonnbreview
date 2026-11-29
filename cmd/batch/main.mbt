@@ -29,8 +29,8 @@ fn arguments() -> Array[String] {
 
 ///|
 fn format(text : String) -> String raise {
-  guard ["json", "junit", "markdown"].contains(text) else {
-    fail("--format must be json, junit or markdown")
+  guard ["json", "junit", "markdown", "sarif"].contains(text) else {
+    fail("--format must be json, junit, markdown or sarif")
   }
   text
 }
@@ -44,6 +44,8 @@ fn render(
 ) -> String raise {
   if format == "junit" {
     @junit.render(batch)
+  } else if format == "sarif" {
+    @sarif.render(batch)
   } else if format == "markdown" {
     batch.to_markdown(focus_changes=focus, source_hunks=hunks)
   } else {
@@ -60,8 +62,8 @@ fn main {
         (
           #|MoonNBReview 0.1.0 — notebook file batch
           #|review|check|bundle MANIFEST [--policy FILE]
-          #|replay BATCH_BUNDLE [--format json|junit|markdown]
-          #|review/check: --format json|junit|markdown
+          #|replay BATCH_BUNDLE [--format json|junit|markdown|sarif]
+          #|review/check/replay: --format json|junit|markdown|sarif
           #|check/bundle only: --gate FILE (blocking categories)
           #|--focus-changes requires Markdown and may occur once.
           #|--source-hunks requires Markdown and excludes --focus-changes.
@@ -79,7 +81,7 @@ fn main {
     guard args.length() >= 3 &&
       ["review", "check", "bundle", "replay"].contains(args[1]) else {
       fail(
-        "usage: review|check MANIFEST.json [--format json|junit|markdown] [--focus-changes] [--policy FILE] [--gate FILE (check)] | bundle MANIFEST.json [--policy FILE] [--gate FILE] | replay BUNDLE.json [--format json|junit|markdown] [--focus-changes]",
+        "usage: review|check MANIFEST.json [--format json|junit|markdown|sarif] [--focus-changes] [--policy FILE] [--gate FILE (check)] | bundle MANIFEST.json [--policy FILE] [--gate FILE] | replay BUNDLE.json [--format json|junit|markdown|sarif] [--focus-changes]",
       )
     }
     let mut policy_path : String? = None

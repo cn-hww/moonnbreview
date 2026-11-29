@@ -310,3 +310,25 @@ third-party async C warnings still apply. The real-fixture approvals CLI workflo
 passed on Wasm, Wasm-GC and JS, including gate 0/1/2 and deterministic offline replay.
 Temporary Git fixtures now use a generic, explicitly fictitious identity rather
 than a contributor's real name/email; repository commit identity is unchanged.
+
+## SARIF interoperability (2026-11-29)
+
+Eight adapter blocks verify complete evidence, gate levels, external suppression,
+offline replay, failing-side paths, continuation, explicit file presence, literal
+URI encoding, Unicode/controls, refusal/recovery, exactly 5000 results, overflow
+and aggregate-size refusal. Totals: 173 Wasm/native, 154 JS, 151 Wasm-GC. Local
+portable full validation passed; all 173 native tests actually ran under Linux.
+The existing third-party async C warnings remain documented above.
+
+The official draft-04 SARIF schema validator executed on Wasm, Wasm-GC and JS
+CLI artifacts for allowed, blocked and mixed-error batches, including 0/1/2 exit
+codes and byte-identical offline replay. Deliberately invalid SARIF versions were
+rejected. Successful outputs match across these backends; mixed-error outputs
+retain backend-specific filesystem messages while standardized result projection
+matches. UTF-8 mode is explicit for the external validator on Windows.
+
+The Git verifier additionally exercised opt-in SARIF artifact capture, unchanged
+default artifacts, exact Git/file replay equivalence, successful SARIF despite XML
+refusal, and separate SARIF refusal diagnostics with JSON/bundles retained. Schema
+compliance is independently tested; no GitHub code-scanning upload or PR annotation
+display is claimed by these local checks.

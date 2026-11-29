@@ -60,6 +60,7 @@ async fn main {
     #|import {
     #|  "cn-hww/moonnbreview" @review,
     #|  "cn-hww/moonnbreview/junit",
+    #|  "cn-hww/moonnbreview/sarif",
     #|  "moonbitlang/core/json",
     #|} for "test"
     )
@@ -95,6 +96,7 @@ async fn main {
     #|  assert_eq(@review.BatchReview::from_bundle(b.to_bundle()).to_json(), b.to_json())
     #|  assert_true(b.to_markdown().contains("## Notebook 1: blocked"))
     #|  assert_true(@junit.render(b).contains("NotebookGateBlocked"))
+    #|  assert_true(@sarif.render(b).contains("moonnbreviewReport"))
     #|  guard @json.parse(b.to_json()) is Object(root) && root["results"] is Array(entries) && entries[0] is Object(entry) else { abort("missing public evidence") }
     #|  assert_eq(entry["report"], @json.parse(c.to_json()))
     #|  let file = @review.compare_files(None, Some(@review.Document::parse(after)))

@@ -48,3 +48,16 @@ Searches used `MoonBit notebook review approval baseline` and
 improvement and generic snapshot packages rather than this Notebook workflow.
 Search coverage is incomplete; this is not a claim that no competing package
 exists. No generic snapshot-testing framework or approval implementation was copied.
+
+## SARIF interoperability extension (2026-11-29)
+
+Search terms `site:mooncakes.io sarif MoonBit`, `MoonBit sarif library generic`
+and the MoonBit community index found existing domain exporters including
+[MoonSeal](https://github.com/liyun6666/moonseal), and published source for
+[MoonHermetic](https://assets.mooncakes.io/assets/kobe108/moonhermetic%400.16.1/report.mbt.html)
+and [RouteCheck](https://assets.mooncakes.io/assets/jiabin777on-hue/routecheck%400.2.0/report.mbt.html).
+SARIF output is therefore not claimed as novel or ecosystem-unique. Those scopes
+are supply-chain/environment/routes; this addition maps validated Notebook batch
+gates, suppressions, side-specific errors, stable cell/pointer locations and full
+retained evidence. It adds no generic SARIF model/import API and copies no exporter.
+The OASIS schema independently checks the format. Search coverage remains incomplete.

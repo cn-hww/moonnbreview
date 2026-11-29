@@ -1,6 +1,7 @@
 import {
   "cn-hww/moonnbreview" @review,
   "cn-hww/moonnbreview/junit",
+  "cn-hww/moonnbreview/sarif",
   "moonbitlang/x/fs",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",

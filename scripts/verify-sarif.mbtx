@@ -1,0 +1,96 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+async fn cli(target : String, args : Array[String], expected : Int) -> String {
+  let argv = ["run", "--deny-warn", "--target", target, "cmd/batch", "--"]
+  for arg in args { argv.push(arg) }
+  let result = @shell.Cmd("moon", argv).output(timeout_ms=300000, max_output_bytes=64000000)
+  guard result.exit_code() == expected else { println(result.stdout()); println(result.stderr()); fail("unexpected SARIF batch exit") }
+  result.stdout().replace_all(old="\r\n", new="\n")
+}
+
+async fn schema(path : String, valid : Bool) -> Unit {
+  let configured = @env.get_env_var("NBREVIEW_SCHEMA_PYTHON")
+  let windows = @env.get_env_var("OS") == Some("Windows_NT")
+  let program = configured.unwrap_or(if windows { "py" } else { "python3" })
+  let argv = if configured is None && windows { ["-3"] } else { [] }
+  for arg in ["-X", "utf8", "-m", "jsonschema", "-i", path, "third_party/sarif/sarif-schema-2.1.0.json"] { argv.push(arg) }
+  let result = @shell.Cmd(program, argv).output(timeout_ms=60000, max_output_bytes=1000000)
+  guard (result.exit_code() == 0) == valid else { println(result.stdout()); println(result.stderr()); fail("official SARIF schema validation disagrees") }
+}
+
+async fn main {
+  let args = @env.args()
+  guard args.length() >= 2 && args.length() <= 3 && (args.length() == 2 || ["--portable", "--native"].contains(args[2])) else { fail("usage: verify-sarif.mbtx NEW_OUTPUT_DIR [--portable|--native]") }
+  let out = args[1]
+  guard !out.is_empty() && !(@fs.exists(out)) else { fail("choose a fresh SARIF artifact directory") }
+  let hash = @shell.Cmd("git", ["hash-object", "--no-filters", "third_party/sarif/sarif-schema-2.1.0.json"]).output()
+  hash.check()
+  assert_eq(hash.stdout().trim().to_owned(), "0f58372b548f60c84d20fca77687435e71b3b3a3")
+  @fs.mkdir(out, recursive=true)
+  let targets = if args.length() == 2 { ["wasm", "wasm-gc", "js", "native"] } else if args[2] == "--portable" { ["wasm", "wasm-gc", "js"] } else { ["native"] }
+  let mixed_manifest : Json = {"format":"moonnbreview/manifest-2", "pairs":[
+    {"id":"changed", "old":"fixtures/before.ipynb", "new":"fixtures/after.ipynb"},
+    {"id":"unchanged", "old":"fixtures/before.ipynb", "new":"fixtures/before.ipynb"},
+    {"id":"missing", "old":"fixtures/no-such-notebook.ipynb", "new":"fixtures/after.ipynb"},
+    {"id":"added", "old":Json::null(), "new":"fixtures/after.ipynb"},
+    {"id":"deleted", "old":"fixtures/before.ipynb", "new":Json::null()},
+    {"id":"invalid", "old":"fixtures/before.ipynb", "new":"fixtures/corpus/v4_5_no_cell_id.ipynb"},
+  ]}
+  let manifest_path = out + "/mixed-manifest.json"
+  let gate_path = out + "/allow-all.json"
+  @fs.write_file(manifest_path, mixed_manifest.stringify())
+  @fs.write_file(gate_path, "{\"format\":\"moonnbreview/gate-1\",\"blocked\":[]}")
+  let baseline : Map[String, String] = Map([])
+  let error_projection : Array[Json] = []
+  for target in targets {
+    for (name, manifest, code) in [("blocked", "fixtures/manifest.json", 1), ("allowed", "fixtures/manifest.json", 0), ("mixed", manifest_path, 2)] {
+      let common = [manifest, "--policy", "fixtures/policy.json"]
+      if name == "allowed" { common.push("--gate"); common.push(gate_path) }
+      let capture = ["bundle"]
+      for arg in common { capture.push(arg) }
+      let bundle = cli(target, capture, if code == 2 { 2 } else { 0 })
+      let bundle_path = out + "/" + target + "-" + name + "-bundle.json"
+      @fs.write_file(bundle_path, bundle)
+      let check = ["check"]
+      for arg in common { check.push(arg) }
+      for arg in ["--format", "sarif"] { check.push(arg) }
+      let sarif = cli(target, check, code)
+      assert_eq(sarif, cli(target, ["replay", bundle_path, "--format", "sarif"], code))
+      guard @json.parse(sarif, max_nesting_depth=80, preserve_number_repr=true) is Object(root) && root["runs"] is Array(runs) && runs[0] is Object(run) && run["properties"] is Object(properties) else { fail("missing SARIF evidence") }
+      assert_eq(properties["moonnbreviewReport"], @json.parse(cli(target, ["replay", bundle_path], code), max_nesting_depth=80, preserve_number_repr=true))
+      if name == "mixed" {
+        // Native filesystem diagnostics differ between hosts/backends. Preserve
+        // them verbatim; only the standardized SARIF projection must agree.
+        let projection : Json = {"tool":run["tool"], "results":run["results"], "invocations":run["invocations"]}
+        if error_projection.is_empty() { error_projection.push(projection) } else { assert_eq(projection, error_projection[0]) }
+      } else {
+        match baseline.get(name) {
+          None => baseline[name] = sarif
+          Some(original) => {
+            guard sarif == original else { fail("successful SARIF differs across selected targets: " + name) }
+          }
+        }
+      }
+      let path = out + "/" + target + "-" + name + ".sarif"
+      @fs.write_file(path, sarif)
+      schema(path, true)
+      if name == "blocked" {
+        let invalid = sarif.replace(old="\"version\":\"2.1.0\"", new="\"version\":\"invalid\"")
+        assert_true(invalid != sarif)
+        @fs.write_file(out + "/negative-schema.json", invalid)
+        schema(out + "/negative-schema.json", false)
+        ignore(cli(target, ["replay", bundle_path, "--format", "sarif", "--focus-changes"], 2))
+      }
+    }
+    println("SARIF official schema, gates 0/1/2, full evidence, replay and negative control passed on " + target)
+  }
+  @fs.write_file(out + "/run.json", ({"format":"moonnbreview/sarif-verification-1", "complete":true, "targets":Json(targets), "schema_git_blob_sha1":"0f58372b548f60c84d20fca77687435e71b3b3a3"} : Json).stringify() + "\n")
+}

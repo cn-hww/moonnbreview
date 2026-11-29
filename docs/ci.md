@@ -66,3 +66,9 @@ JSON/bundle/Markdown/JUnit equivalence, pinned IDs, refusal to overwrite, error
 continuation, XML export refusal and unchanged Git HEAD/index/worktree. CI executes
 that verification on Wasm/native across Linux, Windows and macOS. The manual
 workflow itself is a separate opt-in entry, not an automatically scheduled review.
+# Optional SARIF evidence
+
+Append `--sarif` to the existing artifact-runner command to retain `review.sarif`.
+Default renderer selection and gate behavior remain unchanged. SARIF export refusal
+is recorded as `review.sarif.error.txt` with exit 2 and full JSON/bundle retained.
+See [schema validation, path rules and consumer limitations](sarif.md).

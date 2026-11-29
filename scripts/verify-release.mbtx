@@ -61,6 +61,7 @@ async fn main {
   assert_eq(field(manifest, "license"), "MIT")
   let required = ["moon.mod", "moon.pkg", "LICENSE", "README.md", "THIRD_PARTY.md", "CHANGELOG.md", "CONTRIBUTING.md", "pkg.generated.mbti", "git/pkg.generated.mbti", "junit/pkg.generated.mbti", "fixtures/upstream/LICENSE", "fixtures/upstream/test4.ipynb", "docs/install.md", "docs/ci.md", "docs/release.md", "scripts/verify-consumer.mbtx"]
   for path in ["source_hunks.mbt", "diagnostic.mbt", "docs/source-hunks.md", "docs/diagnostics.md", "docs/acceptance.md", "scripts/verify-acceptance.mbtx", "scripts/prepare-corpus.mbtx", "fixtures/corpus/README.md", "fixtures/corpus/notebook-LICENSE", "fixtures/corpus/expected.json"] { required.push(path) }
+  for path in ["approvals.mbt", "docs/approvals.md", "sarif/report.mbt", "sarif/pkg.generated.mbti", "docs/sarif.md", "scripts/verify-sarif.mbtx", "third_party/sarif/sarif-schema-2.1.0.json", "third_party/sarif/LICENSE.md", "third_party/sarif/README.md"] { required.push(path) }
   guard @json.parse(@fs.read_file("fixtures/corpus/expected.json").text()) is Array(corpus) else { fail("expected corpus manifest") }
   for entry in corpus {
     guard entry is Object(row) && row["path"] is String(path) else { fail("invalid corpus entry") }
@@ -101,7 +102,7 @@ async fn main {
   println(command(dir, "moon", consumer_args))
   println("Generating and checking API documentation...")
   ignore(command(dir, "moon", ["doc"]))
-  for path in ["members.md", "package_data.json", "model.mbt.html", "git/members.md", "junit/members.md"] {
+  for path in ["members.md", "package_data.json", "model.mbt.html", "git/members.md", "junit/members.md", "sarif/members.md"] {
     guard @fs.exists(dir + "/_build/doc/" + name + "/" + path) else { fail("API documentation was not generated: " + path) }
   }
   guard @json.parse(@fs.read_file(dir + "/_build/doc/" + name + "/package_data.json").text()) is Object(api) &&

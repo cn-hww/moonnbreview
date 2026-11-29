@@ -1,0 +1,11 @@
+import {
+  "cn-hww/moonnbreview" @review,
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+}
+
+import {
+  "cn-hww/moonnbreview/sarif",
+  "cn-hww/moonnbreview" @review,
+  "moonbitlang/core/json",
+} for "test"
