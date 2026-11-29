@@ -19,6 +19,20 @@ pub suberror ReviewError {
 }
 
 // Types and methods
+pub struct ApprovalReview {
+  // private fields
+}
+pub fn ApprovalReview::exit_code(Self) -> Int32
+pub fn ApprovalReview::to_json(Self) -> String
+
+pub struct ApprovalSet {
+  // private fields
+}
+pub fn ApprovalSet::capture(Comparison, indices? : Array[Int32]?) -> Self raise ReviewError
+pub fn ApprovalSet::evaluate(Self, Comparison, gate? : Gate) -> ApprovalReview raise ReviewError
+pub fn ApprovalSet::from_json(String) -> Self raise ReviewError
+pub fn ApprovalSet::to_json(Self) -> String raise ReviewError
+
 pub struct BatchReview {
   // private fields
 }

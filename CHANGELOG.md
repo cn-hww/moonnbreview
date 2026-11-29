@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Exact witness approvals bound to the complete base and policy, strict replayable
+  approval files, explicit pending/unused evidence and portable approvals/assess CLI.
+
 - Opt-in exhaustive source line hunks with structured line evidence, complete
   separated edits, final-LF/CRLF handling, explicit budgets and file/Git/batch replay.
 - Structured notebook validation codes, exact field pointers where unambiguous,

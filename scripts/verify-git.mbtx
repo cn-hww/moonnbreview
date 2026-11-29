@@ -9,7 +9,7 @@ import {
 ----
 
 async fn git(dir : String, args : Array[String]) -> String {
-  let argv = ["-c", "user.name=cn-hww", "-c", "user.email=292744651+cn-hww@users.noreply.github.com", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"]
+  let argv = ["-c", "user.name=Notebook fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"]
   for arg in args { argv.push(arg) }
   let result = @shell.Cmd("git", argv, cwd=dir).output()
   result.check()

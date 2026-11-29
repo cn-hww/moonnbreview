@@ -50,6 +50,11 @@ and [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) JSON Pointer escaping.
 These inform behavior and naming; no implementation or fixture was taken from
 nbdime. GitHub Actions used by CI retain their own upstream licenses.
 
+Exact approval workflows are informed by the approved/received review pattern in
+[ApprovalTests.Python](https://github.com/approvals/ApprovalTests.Python) (Apache-2.0).
+No implementation or tests were copied. This project binds Notebook witnesses to
+their recomputed base/policy; it is not a port of a general snapshot test framework.
+
 JUnit projection design references: [GitLab unit test reports](https://docs.gitlab.com/ci/testing/unit_test_reports/)
 and [XML 1.0 character rules](https://www.w3.org/TR/xml/#charsets). No documentation,
 implementation, schema or external test fixture from these references was copied.

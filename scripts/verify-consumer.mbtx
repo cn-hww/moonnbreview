@@ -77,6 +77,9 @@ async fn main {
     #|  assert_eq(c.suppressed().length(), 2)
     #|  assert_false(c.passes())
     #|  assert_eq(@review.Comparison::from_bundle(c.to_bundle()).to_json(), c.to_json())
+    #|  let approvals = @review.ApprovalSet::capture(c)
+    #|  assert_eq(@review.ApprovalSet::from_json(approvals.to_json()).evaluate(c).exit_code(), 0)
+    #|  assert_false(c.passes())
     #|  assert_true(c.to_markdown(source_hunks=true).contains("Source line hunks"))
     #|  let mut has_source = false
     #|  for change in c.changes() { if change.source_hunks() is Some(_) { has_source = true } }

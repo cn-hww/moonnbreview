@@ -27,7 +27,7 @@ async fn cleanup(dir : String) -> Unit nocancel {
 ///|
 async fn run_git(dir : String, args : Array[String]) -> String {
   let argv = [
-    "-c", "user.name=cn-hww", "-c", "user.email=292744651+cn-hww@users.noreply.github.com",
+    "-c", "user.name=Notebook fixture", "-c", "user.email=fixture@example.invalid",
     "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false",
   ]
   for arg in args {

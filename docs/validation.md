@@ -298,3 +298,15 @@ The portable source-distribution check passed: 129 exact archive file paths and
 bytes, consumers executed from extracted contents, and generated API metadata.
 These results do not imply a Mooncakes publication. Per-run acceptance artifacts
 and completion markers distinguish the targets actually executed.
+
+## Exact approvals (2026-11-29)
+
+Six approval blocks verify complete witness matching, selected indices, fresh
+arrays, unchanged evidence, incremental/reverted changes, independent category
+gates, exact base/policy binding, whole-file absence, strict imports and recovery.
+Totals: 165 Wasm/native, 146 JS and 143 Wasm-GC. The portable complete verifier
+passed; all 165 native tests actually ran under Linux. The previously recorded
+third-party async C warnings still apply. The real-fixture approvals CLI workflow
+passed on Wasm, Wasm-GC and JS, including gate 0/1/2 and deterministic offline replay.
+Temporary Git fixtures now use a generic, explicitly fictitious identity rather
+than a contributor's real name/email; repository commit identity is unchanged.

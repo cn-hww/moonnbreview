@@ -1,0 +1,62 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+async fn cli(target : String, args : Array[String], expected : Int) -> String {
+  let argv = ["run", "--deny-warn", "--target", target, "cmd/main", "--"]
+  for arg in args { argv.push(arg) }
+  let result = @shell.Cmd("moon", argv).output(timeout_ms=300000, max_output_bytes=16000000)
+  guard result.exit_code() == expected else { println(result.stdout()); println(result.stderr()); fail("unexpected approvals CLI exit") }
+  result.stdout().replace_all(old="\r\n", new="\n")
+}
+
+async fn main {
+  let args = @env.args()
+  guard args.length() == 2 && ["wasm", "wasm-gc", "js", "native"].contains(args[1]) else { fail("usage: verify-approvals.mbtx TARGET") }
+  let target = args[1]
+  let dir = @fs.tmpdir(prefix="nbreview-approvals-")
+  defer @fs.rmdir(dir, recursive=true)
+  let before = @fs.read_file("fixtures/before.ipynb").binary()
+  let after = @fs.read_file("fixtures/after.ipynb").text()
+  let bundle = cli(target, ["bundle", "fixtures/before.ipynb", "fixtures/after.ipynb", "--policy", "fixtures/policy.json"], 0)
+  let path = dir + "/bundle.json"
+  let approved_path = dir + "/approvals.json"
+  @fs.write_file(path, bundle)
+  let approvals = cli(target, ["approvals", path], 0)
+  @fs.write_file(approved_path, approvals)
+  let report = cli(target, ["assess", path, approved_path], 0)
+  guard @json.parse(report) is Object(root) else { fail("missing approval report") }
+  assert_eq(root["report"], @json.parse(cli(target, ["replay", path], 0)))
+  assert_eq(root["pending"], Json::array([]))
+  assert_eq(cli(target, ["assess", path, approved_path], 0), report)
+  let selected = cli(target, ["approvals", path, "--changes", "0"], 0)
+  @fs.write_file(approved_path, selected)
+  ignore(cli(target, ["assess", path, approved_path], 1))
+  let gate_path = dir + "/gate.json"
+  @fs.write_file(gate_path, "{\"format\":\"moonnbreview/gate-1\",\"blocked\":[]}")
+  ignore(cli(target, ["assess", path, approved_path, "--gate", gate_path], 0))
+  for invalid in ["0,0", "-1", "999", "0,", "abc"] { ignore(cli(target, ["approvals", path, "--changes", invalid], 2)) }
+  @fs.write_file(approved_path, approvals)
+  guard @json.parse(after, preserve_number_repr=true) is Object(changed) && changed["metadata"] is Object(metadata) else { fail("invalid real fixture") }
+  metadata["explicitly-simulated-unreviewed-note"] = Json("requires a new review")
+  let new_path = dir + "/new.ipynb"
+  @fs.write_file(new_path, Json(changed).stringify())
+  @fs.write_file(path, cli(target, ["bundle", "fixtures/before.ipynb", new_path, "--policy", "fixtures/policy.json"], 0))
+  guard @json.parse(cli(target, ["assess", path, approved_path], 1)) is Object(pending) && pending["pending"] is Array(items) else { fail("missing new evidence") }
+  assert_eq(items.length(), 1)
+  @fs.write_file(path, cli(target, ["bundle", new_path, new_path, "--policy", "fixtures/policy.json"], 0))
+  ignore(cli(target, ["assess", path, approved_path], 2))
+  @fs.write_file(path, cli(target, ["bundle", "fixtures/before.ipynb", "fixtures/after.ipynb"], 0))
+  ignore(cli(target, ["assess", path, approved_path], 2))
+  @fs.write_file(path, bundle)
+  assert_eq(cli(target, ["assess", path, approved_path], 0), report)
+  assert_eq(@fs.read_file("fixtures/before.ipynb").binary(), before)
+  assert_eq(@fs.read_file("fixtures/after.ipynb").text(), after)
+  println("Exact approvals, new/stale evidence, gates, replay and CLI 0/1/2 passed on " + target)
+}

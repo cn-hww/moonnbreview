@@ -44,6 +44,8 @@ fn main {
           #|MoonNBReview 0.1.0 — notebook file review
           #|review|check|bundle OLD NEW [--policy FILE]
           #|validate NOTEBOOK (structured diagnostics; exit 0 accepted / 2 refused)
+          #|approvals BUNDLE [--changes 0,2] (capture explicitly reviewed witnesses)
+          #|assess BUNDLE APPROVALS [--gate FILE] (0 approved / 1 pending / 2 invalid)
           #|replay BUNDLE [--format json|markdown|html]
           #|review/check: --format json|markdown|html
           #|check only: --gate FILE (blocking categories)
@@ -77,6 +79,57 @@ fn main {
           )
           finish(2)
         }
+      }
+      return
+    }
+    if args.length() >= 2 && ["approvals", "assess"].contains(args[1]) {
+      guard args.length() >= 3 else {
+        fail("expected approvals BUNDLE or assess BUNDLE APPROVALS")
+      }
+      let comparison = @review.Comparison::from_bundle(read(args[2]))
+      if args[1] == "approvals" {
+        guard args.length() == 3 ||
+          (args.length() == 5 && args[3] == "--changes") else {
+          fail("usage: approvals BUNDLE [--changes 0,2]")
+        }
+        let indices = if args.length() == 5 {
+          let selected = []
+          for value in args[4].split(",") {
+            guard !value.is_empty() else {
+              fail("--changes requires comma-separated zero-based indices")
+            }
+            let mut index = 0
+            for c in value {
+              guard c >= '0' && c <= '9' && index <= 4999 else {
+                fail("approval index must be 0..49999")
+              }
+              index = index * 10 + c.to_int() - 48
+              guard index <= 49999 else {
+                fail("approval index must be 0..49999")
+              }
+            }
+            selected.push(index)
+          }
+          Some(selected)
+        } else {
+          None
+        }
+        println(@review.ApprovalSet::capture(comparison, indices~).to_json())
+      } else {
+        guard args.length() == 4 || (args.length() == 6 && args[4] == "--gate") else {
+          fail("usage: assess BUNDLE APPROVALS [--gate FILE]")
+        }
+        let gate = if args.length() == 6 {
+          @review.Gate::from_json(read(args[5]))
+        } else {
+          @review.Gate::new()
+        }
+        let report = @review.ApprovalSet::from_json(read(args[3])).evaluate(
+          comparison,
+          gate~,
+        )
+        println(report.to_json())
+        finish(report.exit_code())
       }
       return
     }

@@ -37,3 +37,14 @@ editing, merging and comparison API. The optional `moonnbreview/junit` adapter
 reuses that library and its XML dependency. Its boundary is only a validated
 Notebook `BatchReview` to testcase outcomes/configuration/evidence; no generic
 JUnit model, parser, writer, editor or diff API is reimplemented or re-exported.
+# Exact approvals extension (2026-11-29)
+
+The approved/received workflow in [ApprovalTests.Python](https://github.com/approvals/ApprovalTests.Python)
+is a reference for repeated review, not an implementation dependency. The new
+boundary is exact Notebook change witnesses bound to the normalized base and
+noise policy, followed by independent gate evaluation and retained full evidence.
+Searches used `MoonBit notebook review approval baseline` and
+`site:mooncakes.io MoonBit approval baseline snapshot`; results included metric
+improvement and generic snapshot packages rather than this Notebook workflow.
+Search coverage is incomplete; this is not a claim that no competing package
+exists. No generic snapshot-testing framework or approval implementation was copied.

@@ -6,7 +6,7 @@ File entries support Wasm, Wasm-GC, JS and native. Git entries support Wasm/nati
 
 | Entry | Commands and positional arguments |
 | --- | --- |
-| `main` | `review|check|bundle OLD NEW`; `replay BUNDLE`; `validate NOTEBOOK` |
+| `main` | `review|check|bundle OLD NEW`; `replay BUNDLE`; `validate NOTEBOOK`; `approvals BUNDLE`; `assess BUNDLE APPROVALS` |
 | `batch` | `review|check|bundle MANIFEST`; `replay BATCH_BUNDLE` |
 | `git-review` | `review|check|bundle REPO OLD_REF NEW_REF OLD_PATH` |
 | `git-batch` | `review|check|bundle REPO OLD_REF NEW_REF [MANIFEST]`; `discover REPO OLD_REF NEW_REF` |

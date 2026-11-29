@@ -186,6 +186,10 @@ Rich payloads are compared as data; no HTML, JavaScript or notebook code execute
 
 ## Validation and development
 
+[Exact change approvals](docs/approvals.md) bind reviewed witnesses to the base
+notebook and policy. New or modified changes remain pending, with all original
+evidence retained; `approvals` and `assess` provide the portable CLI workflow.
+
 For all source edits within a cell, use Markdown `--source-hunks`; see
 [line hunk API and limits](docs/source-hunks.md). `validate FILE.ipynb` returns
 [structured refusal codes, locations and repair hints](docs/diagnostics.md).
