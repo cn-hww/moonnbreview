@@ -80,16 +80,26 @@ report/bundle schemas remain independent of the module version.
 
 ## Publication is separate
 
-The module is **not published to Mooncakes**. Registry login is absent in this
-environment; `moon publish --dry-run` requires `moon login` before it can validate
-publication. No registry credentials were changed. Package creation and consumer
-tests therefore establish source-distribution readiness, not registry acceptance.
+Source preflight and workspace consumer tests establish source-distribution
+readiness, not registry acceptance. Query the exact version with
+`moon view cn-hww/moonnbreview@0.2.0 --json`; publication requires a Mooncakes
+login owning the `cn-hww` namespace. A different logged-in user must not be used
+to rename or publish this module under another account.
 
 An owner wishing to publish should first review metadata, the exact commit's green
 CI and licenses, log in as the intended owner, then run `moon publish --dry-run`.
 Only after that succeeds should actual publication/tag/release proceed under the
 owner's authorization. Verify the registry package/version after publication and
-update README status accordingly. Do not replace an already published version.
+verify its independent registry consumer:
+
+```text
+moon run --deny-warn scripts/verify-consumer.mbtx --registry --portable
+```
+
+This resolves the exact dependency from Mooncakes without a workspace or source
+override, then executes the public API and Git workflows. `--registry --native`
+executes native library/Git tests, requiring a C compiler. It does not claim native
+command installation from the registry. Do not replace an already published version.
 
 Next work should follow adoption feedback: broader real notebook corpora and
 diagnostic usability first; legacy-ID handling requires a separate ambiguity design.

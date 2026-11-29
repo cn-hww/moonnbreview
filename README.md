@@ -7,8 +7,9 @@ formatting, execution counters and rich-output payloads. It aligns cells by ID,
 separates source, output, attachment, metadata and extension changes, and records
 every policy-suppressed change with its reason. Inputs are never rewritten.
 
-The **usable source release (0.2.0)** is complete for the documented
-review workflow. The package has **not been published to Mooncakes**.
+Release **0.2.0** provides the documented review workflow. Check
+[Mooncakes](https://mooncakes.io/docs/cn-hww/moonnbreview) or run
+`moon view cn-hww/moonnbreview@0.2.0 --json` for registry availability.
 See [release scope and reproducible preflight](docs/release.md),
 [change history](CHANGELOG.md) and [contribution guide](CONTRIBUTING.md).
 
@@ -18,7 +19,8 @@ Use MoonBit `0.10.22+124d61d05`, Node.js 22 for JS, and a C compiler for native
 (an MSVC developer environment on Windows).
 The CLI also executes with `moonrun` on Wasm and Wasm-GC.
 See [installation and downstream use](docs/install.md) for native executables and
-source-workspace integration, or `moon run cmd/main -- --help` for command usage.
+registry dependencies and source-workspace integration, or
+`moon run cmd/main -- --help` for command usage.
 
 ```text
 git clone https://github.com/cn-hww/moonnbreview.git

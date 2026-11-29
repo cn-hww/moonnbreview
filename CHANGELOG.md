@@ -53,10 +53,12 @@
 - Runtime tests on relevant Moon backends and three OSes, isolated downstream
   consumers/install tests, archive content verification and generated API docs.
 
-This version is distributed from Git source. It has not been published to
-Mooncakes and no tagged/binary GitHub release is implied by this record.
+Git source availability does not establish Mooncakes availability; query the exact
+module version as described in the [installation guide](docs/install.md).
+No tagged/binary GitHub release is implied by this record.
 Git adapters run on Wasm/native; async source tests run on Wasm/JS/native, with
 Wasm-GC async tests skipped by the current runner. Browser visual layout, live
-JUnit service upload and package-registry publication are not claimed as verified.
+JUnit service upload are not claimed as verified. Registry verification is separate
+from source preflight and requires the explicit `--registry` consumer check.
 Notebook execution, automatic merging, legacy ID inference, pixel diffs and trust
 signatures are outside this milestone. See [release scope](docs/release.md).

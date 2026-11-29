@@ -1,9 +1,41 @@
 # Use MoonNBReview outside this repository
 
-MoonNBReview 0.2.0 is a **source-only** release, not a published Mooncakes
-package. These instructions use the pinned MoonBit `0.10.22+124d61d05` toolchain.
+These instructions target MoonNBReview **0.2.0** and the pinned MoonBit
+`0.10.22+124d61d05` toolchain.
 Node.js 22 is needed for JS execution; native installation requires a C compiler
 (MSVC developer environment on Windows). Git-backed commands require Git on PATH.
+
+## Add a registry dependency
+
+Check the exact release before installing:
+
+```text
+moon view cn-hww/moonnbreview@0.2.0 --json
+```
+
+After that version is available, declare the dependency in your application's
+`moon.mod` and run `moon update`:
+
+```text
+import { "cn-hww/moonnbreview@0.2.0" }
+```
+
+In `moon.pkg`, import `"cn-hww/moonnbreview" @review`. Use the
+[compiled public API example](../examples.mbt.md) for comparison and replay.
+This needs no local source workspace or path override. Git-backed public APIs are
+available on Wasm/native; portable review/report APIs support all four targets.
+
+From a source checkout, verify an available registry release independently:
+
+```text
+moon run --deny-warn scripts/verify-consumer.mbtx --registry --portable
+```
+
+The verifier creates a separate consuming module outside the checkout, resolves
+the exact version through Mooncakes without a workspace, and executes public API,
+full replay, approval, report and Git checks. `--registry --native` executes native
+library/Git consumer tests; it does not install commands from the source checkout.
+An unavailable version is an error, with no fallback to local sources.
 
 ## Install the four native commands
 
@@ -38,7 +70,7 @@ and actual temporary-directory installation, not assumed from another language.
 
 ## Develop a downstream library consumer
 
-Use a workspace until the package is published. For sibling directories
+For local development, use a workspace. For sibling directories
 `moonnbreview/` and `your-app/`, run from their parent:
 
 ```text

@@ -21,9 +21,14 @@ async fn main {
   let args = @env.args()
   let mut mode : String? = None
   let mut git_repo : String? = None
+  let mut registry = false
   let mut i = 1
   while i < args.length() {
     match args[i] {
+      "--registry" => {
+        guard !registry else { fail("--registry may occur once") }
+        registry = true
+      }
       "--portable" | "--native" => {
         guard mode is None else { fail("choose at most one consumer target mode") }
         mode = Some(args[i])
@@ -33,7 +38,7 @@ async fn main {
         i += 1
         git_repo = Some(args[i])
       }
-      _ => fail("usage: verify-consumer.mbtx [--portable|--native] [--git-repo PATH]")
+      _ => fail("usage: verify-consumer.mbtx [--portable|--native] [--git-repo PATH] [--registry]")
     }
     i += 1
   }
@@ -138,7 +143,12 @@ async fn main {
     #|}
     )
   )
-  ignore(command(dir, "moon", ["work", "init", repo, consumer]))
+  if registry {
+    // No workspace or path override: resolve the exact module version from Mooncakes.
+    println(command(consumer, "moon", ["update"]))
+  } else {
+    ignore(command(dir, "moon", ["work", "init", repo, consumer]))
+  }
   let head = command(git_source, "git", ["rev-parse", "HEAD"]).trim().to_owned()
   for target in targets {
     println(command(consumer, "moon", ["test", ".", "--target", target, "--deny-warn"]))
@@ -146,7 +156,7 @@ async fn main {
       assert_true(command(consumer, "moon", ["run", "git-demo", "--target", target, "--deny-warn", "--", git_source, head]).contains("External Git consumer passed"))
     }
   }
-  if targets.contains("native") {
+  if targets.contains("native") && !registry {
     let bin = dir + "/bin"
     @fs.mkdir(bin)
     println(command(repo, "moon", ["install", "./cmd/...", "--bin", bin]))
@@ -164,5 +174,5 @@ async fn main {
   }
   assert_eq(@fs.read_file(repo + "/fixtures/before.ipynb").text(), before)
   assert_eq(@fs.read_file(repo + "/fixtures/after.ipynb").text(), after)
-  println("External consumer workflow passed on " + targets.join(", "))
+  println("External " + (if registry { "registry" } else { "workspace" }) + " consumer workflow passed on " + targets.join(", "))
 }
