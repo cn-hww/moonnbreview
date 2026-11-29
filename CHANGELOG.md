@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — complete review source release (2026-11-29)
+
+- Unified compiled/API/CLI/SARIF version metadata generated from `moon.mod`,
+  non-mutating drift refusal and version-aware external installation checks.
+- One-command source-release acceptance with per-stage logs, explicit target
+  coverage, independently validated reports, reproduced fixtures and audited ZIP.
 
 - Batch approval snapshots and offline assessment with exact manifest identities,
   selective witness approvals, per-pair stale/error recovery, preserved complete

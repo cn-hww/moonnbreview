@@ -12,6 +12,8 @@ pub fn compare(Document, Document, policy? : Policy) -> Comparison raise ReviewE
 
 pub fn compare_files(Document?, Document?, policy? : Policy) -> Comparison raise ReviewError
 
+pub fn version() -> String
+
 // Errors
 #derive(Eq, @debug.Debug)
 pub suberror ReviewError {

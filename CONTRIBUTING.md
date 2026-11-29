@@ -13,13 +13,14 @@ moon update
 moon fmt
 moon info
 moon check --target all --deny-warn
-moon run --deny-warn scripts/verify.mbtx
-moon run --deny-warn scripts/verify-release.mbtx
+python -m pip install jsonschema==4.26.0
+moon run --deny-warn scripts/verify-project.mbtx _build/contribution-check
 ```
 
 The last command additionally needs Python 3's standard `zipfile` CLI (`py -3` on
-Windows, `python3` elsewhere). There are no Python implementation/scripts or pip
-dependencies in this repository. Use `--portable` only when native execution is
+Windows, `python3` elsewhere) and the pinned external development validator.
+There is no authored Python implementation or runtime Python dependency.
+Use `--portable` only when native execution is
 unavailable, and disclose that limitation. `--native` is a separate runtime check.
 The isolated consumer and archive preflight are documented in [installation](docs/install.md)
 and [release verification](docs/release.md).
@@ -41,5 +42,7 @@ can be shared; minimal synthetic reproductions are normally sufficient.
 Before a commit, inspect status, retain unrelated changes, stage explicit files and
 review `git diff --cached --check` plus the staged diff. Use the contributor's
 configured Git identity, meaningful capability commits and normal review. Verify
-CI against the exact pushed SHA. For a release, align module/help version strings,
+CI against the exact pushed SHA. For a release, change `moon.mod` and run
+`moon run scripts/sync-version.mbtx`; verification refuses stale generated versions.
+Keep `module-info.json`, `version.mbt` and generated interfaces in the same change,
 update CHANGELOG.md, and complete the separate publication steps in the release doc.

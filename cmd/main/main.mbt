@@ -40,8 +40,10 @@ fn main {
     let args = arguments()
     if args.length() == 2 && ["--help", "-h"].contains(args[1]) {
       println(
+        "MoonNBReview " +
+        @review.version() +
+        " — notebook file review\n" +
         (
-          #|MoonNBReview 0.1.0 — notebook file review
           #|review|check|bundle OLD NEW [--policy FILE]
           #|validate NOTEBOOK (structured diagnostics; exit 0 accepted / 2 refused)
           #|approvals BUNDLE [--changes 0,2] (capture explicitly reviewed witnesses)
@@ -61,7 +63,7 @@ fn main {
       return
     }
     if args.length() == 2 && args[1] == "--version" {
-      println("moonnbreview 0.1.0")
+      println("moonnbreview " + @review.version())
       return
     }
     if args.length() >= 2 && args[1] == "validate" {

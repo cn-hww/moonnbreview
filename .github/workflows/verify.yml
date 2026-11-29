@@ -4,6 +4,7 @@ permissions:
   contents: read
 jobs:
   verify:
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -25,25 +26,14 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
       - run: moon version --all
       - run: moon update
-      - run: moon run --deny-warn scripts/verify.mbtx
-      - run: moon run --deny-warn scripts/prepare-fixture.mbtx
-      - run: moon run --deny-warn scripts/prepare-corpus.mbtx
-      - run: moon run --deny-warn scripts/verify-acceptance.mbtx _build/acceptance
       - run: python -m pip install jsonschema==4.26.0
-      - run: moon run --deny-warn scripts/verify-sarif.mbtx _build/sarif
+      - run: moon run --deny-warn scripts/verify-project.mbtx _build/project
         env:
           NBREVIEW_SCHEMA_PYTHON: python
-      - run: moon run --deny-warn scripts/verify-release.mbtx
       - run: git diff --exit-code
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: notebook-acceptance-${{ matrix.os }}
-          path: _build/acceptance
-          if-no-files-found: warn
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: notebook-sarif-${{ matrix.os }}
-          path: _build/sarif
+          name: notebook-project-${{ matrix.os }}
+          path: _build/project
           if-no-files-found: warn

@@ -343,3 +343,20 @@ unused pairs, strict imports and the 64/65-pair boundary. Totals: 181 Wasm/nativ
 bundle approval capture and offline assessment, new pending evidence, errors and
 recovery. All 181 native tests actually executed under Linux; the previously
 recorded third-party async C warnings remain applicable.
+
+## Source release 0.2.0 acceptance (2026-11-29)
+
+The compiled version API, all four CLI help/version banners, SARIF metadata,
+consumer constraints and installation expectations now derive from `moon.mod`
+through checked generated metadata. An actual stale-version fixture must fail
+before testing, write an incomplete project result and phase log, preserve the
+stale file, and refuse retry into the same evidence directory without overwriting.
+Release preflight additionally tampers with/restores the disposable archive copy
+to prove read-only version drift refusal and recovery.
+
+`verify-project.mbtx --portable` executes the full code workflow, 17 real-corpus
+cases, independent official SARIF schema checks and source distribution preflight.
+Each stage retains its actual log and artifacts. A final completion marker records
+only fully verified targets. Fixture reproduction occurs in an extracted copy,
+with every fixture byte compared against the source checkout. Registry publication
+is a separate action; this verification produces an audited source ZIP.

@@ -53,11 +53,12 @@ async fn main {
   let args = @env.args()
   guard args.length() == 2 && ["wasm", "native"].contains(args[1]) else { fail("usage: verify-git.mbtx wasm|native") }
   let target = args[1]
+  guard @json.parse(@fs.read_file("module-info.json").text()) is Object(module_info) && module_info["version"] is String(release_version) else { fail("missing module version metadata") }
   for (entry, version) in [("cmd/git-review", "moonnbreview-git"), ("cmd/git-batch", "moonnbreview-git-batch")] {
     let help = cli(target, entry, ["--help"], 0)
-    assert_true(help.contains("Exit:") && help.contains("0.1.0"))
+    assert_true(help.contains("Exit:") && help.contains(release_version))
     assert_eq(cli(target, entry, ["-h"], 0), help)
-    assert_eq(cli(target, entry, ["--version"], 0), version + " 0.1.0\n")
+    assert_eq(cli(target, entry, ["--version"], 0), version + " " + release_version + "\n")
     ignore(cli(target, entry, ["--version", "extra"], 2))
   }
   let dir = @fs.tmpdir(prefix="nbreview-git-e2e-")

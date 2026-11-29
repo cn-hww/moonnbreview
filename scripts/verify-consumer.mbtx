@@ -43,6 +43,7 @@ async fn main {
     None => ["wasm", "wasm-gc", "js", "native"]
   }
   let repo = @fs.realpath(".").replace_all(old="\\", new="/")
+  guard @json.parse(@fs.read_file(repo + "/module-info.json").text()) is Object(module_info) && module_info["version"] is String(release_version) && module_info["name"] is String(module_name) else { fail("missing module version metadata") }
   let git_source = @fs.realpath(git_repo.unwrap_or(repo)).replace_all(old="\\", new="/")
   let dir = @fs.tmpdir(prefix="nbreview-consumer-")
   defer @fs.rmdir(dir, recursive=true)
@@ -52,8 +53,7 @@ async fn main {
     (
     #|name = "local/notebook-consumer"
     #|version = "0.0.0"
-    #|import { "cn-hww/moonnbreview@0.1.0" }
-    )
+    ) + "\nimport { " + Json(module_name + "@" + release_version).stringify() + " }\n"
   )
   @fs.write_file(consumer + "/moon.pkg",
     (
@@ -68,10 +68,11 @@ async fn main {
   let before = @fs.read_file(repo + "/fixtures/before.ipynb").text()
   let after = @fs.read_file(repo + "/fixtures/after.ipynb").text()
   let policy = @fs.read_file(repo + "/fixtures/policy.json").text()
-  let source = "let before = " + Json(before).stringify() + "\n///|\nlet after = " + Json(after).stringify() + "\n///|\nlet policy = " + Json(policy).stringify() + "\n"
+  let source = "let release_version = " + Json(release_version).stringify() + "\n///|\nlet before = " + Json(before).stringify() + "\n///|\nlet after = " + Json(after).stringify() + "\n///|\nlet policy = " + Json(policy).stringify() + "\n"
   let consumer_case =
     #|///|
     #|test "external consumer uses public review archive and CI APIs" {
+    #|  assert_eq(@review.version(), release_version)
     #|  let p = @review.Policy::from_json(policy)
     #|  let c = @review.compare(@review.Document::parse(before), @review.Document::parse(after), policy=p)
     #|  assert_eq(c.changes().length(), 3)
@@ -153,7 +154,7 @@ async fn main {
     for (name, version) in [("main", "moonnbreview"), ("batch", "moonnbreview-batch"), ("git-review", "moonnbreview-git"), ("git-batch", "moonnbreview-git-batch")] {
       let executable = bin + "/" + name + ext
       assert_true(command(dir, executable, ["--help"]).contains("Exit:"))
-      assert_eq(command(dir, executable, ["--version"]), version + " 0.1.0\n")
+      assert_eq(command(dir, executable, ["--version"]), version + " " + release_version + "\n")
     }
     ignore(command(dir, bin + "/main" + ext, ["check", repo + "/fixtures/before.ipynb", repo + "/fixtures/before.ipynb"]))
     let result = command(dir, bin + "/main" + ext, ["check", repo + "/fixtures/before.ipynb", repo + "/fixtures/after.ipynb", "--policy", repo + "/fixtures/policy.json"], expected=1)

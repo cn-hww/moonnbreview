@@ -1,0 +1,40 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/json",
+}
+----
+
+async fn main {
+  guard @json.parse(@fs.read_file("module-info.json").text()) is Object(info) && info["version"] is String(version) else { fail("missing version metadata") }
+  let dir = @fs.tmpdir(prefix="nbreview-failed-preflight-")
+  defer @fs.rmdir(dir, recursive=true)
+  @fs.mkdir(dir + "/scripts")
+  for path in ["moon.mod", "module-info.json", "version.mbt", "scripts/verify-project.mbtx", "scripts/verify.mbtx", "scripts/sync-version.mbtx"] {
+    @fs.write_file(dir + "/" + path, @fs.read_file(path).binary())
+  }
+  let source = @fs.read_file(dir + "/version.mbt").text()
+  let stale = source.replace(old=Json(version).stringify(), new=Json(version + "-stale").stringify())
+  assert_true(stale != source)
+  @fs.write_file(dir + "/version.mbt", stale)
+  let args = ["run", "--deny-warn", "scripts/verify-project.mbtx", "_build/rejected", "--portable"]
+  let result = @shell.Cmd("moon", args, cwd=dir).output(timeout_ms=120000, max_output_bytes=1000000)
+  assert_true(result.exit_code() != 0)
+  let recorded = @fs.read_file(dir + "/_build/rejected/run.json").text()
+  guard @json.parse(recorded) is Object(run) && run["steps"] is Array(steps) && steps.length() == 1 && steps[0] is Object(step) else { fail("failed verification did not record exactly one failed stage") }
+  assert_eq(run["complete"], Json(false))
+  assert_eq(run["verified_targets"], Json::array([]))
+  assert_eq(run["requested_targets"], Json(["wasm", "wasm-gc", "js"]))
+  assert_eq(step["stage"], Json("code"))
+  assert_true(step["exit_code"] != Json(0))
+  assert_true(@fs.read_file(dir + "/_build/rejected/code.log").text().contains("missing or stale"))
+  assert_eq(@fs.read_file(dir + "/version.mbt").text(), stale)
+  assert_false(@fs.exists(dir + "/_build/rejected/source-distribution.json"))
+  let retry = @shell.Cmd("moon", args, cwd=dir).output(timeout_ms=120000, max_output_bytes=1000000)
+  assert_true(retry.exit_code() != 0)
+  assert_true((retry.stdout() + retry.stderr()).contains("fresh literal subdirectory"))
+  assert_eq(@fs.read_file(dir + "/_build/rejected/run.json").text(), recorded)
+  println("Failed preflight records, preserved metadata and artifact overwrite refusal passed.")
+}

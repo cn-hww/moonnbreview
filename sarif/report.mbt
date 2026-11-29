@@ -267,7 +267,7 @@ pub fn render(batch : @review.BatchReview) -> String raise ExportError {
       "tool": {
         "driver": {
           "name": "MoonNBReview",
-          "semanticVersion": "0.1.0",
+          "semanticVersion": Json(@review.version()),
           "rules": Json(rules),
         },
       },

@@ -59,8 +59,10 @@ fn main {
     let args = arguments()
     if args.length() == 2 && ["--help", "-h"].contains(args[1]) {
       println(
+        "MoonNBReview " +
+        @review.version() +
+        " — notebook file batch\n" +
         (
-          #|MoonNBReview 0.1.0 — notebook file batch
           #|review|check|bundle MANIFEST [--policy FILE]
           #|approvals BATCH_BUNDLE; assess BATCH_BUNDLE APPROVALS [--gate FILE]
           #|replay BATCH_BUNDLE [--format json|junit|markdown|sarif]
@@ -76,7 +78,7 @@ fn main {
       return
     }
     if args.length() == 2 && args[1] == "--version" {
-      println("moonnbreview-batch 0.1.0")
+      println("moonnbreview-batch " + @review.version())
       return
     }
     if args.length() >= 2 && ["approvals", "assess"].contains(args[1]) {

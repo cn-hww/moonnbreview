@@ -1,6 +1,6 @@
 # Use MoonNBReview outside this repository
 
-MoonNBReview 0.1.0 is a **source-only** initial version, not a published Mooncakes
+MoonNBReview 0.2.0 is a **source-only** release, not a published Mooncakes
 package. These instructions use the pinned MoonBit `0.10.22+124d61d05` toolchain.
 Node.js 22 is needed for JS execution; native installation requires a C compiler
 (MSVC developer environment on Windows). Git-backed commands require Git on PATH.
@@ -18,10 +18,10 @@ The current Moon installer uses package directory names:
 
 | Source package | Installed command | Version banner |
 | --- | --- | --- |
-| `cmd/main` | `main` | `moonnbreview 0.1.0` |
-| `cmd/batch` | `batch` | `moonnbreview-batch 0.1.0` |
-| `cmd/git-review` | `git-review` | `moonnbreview-git 0.1.0` |
-| `cmd/git-batch` | `git-batch` | `moonnbreview-git-batch 0.1.0` |
+| `cmd/main` | `main` | `moonnbreview 0.2.0` |
+| `cmd/batch` | `batch` | `moonnbreview-batch 0.2.0` |
+| `cmd/git-review` | `git-review` | `moonnbreview-git 0.2.0` |
+| `cmd/git-batch` | `git-batch` | `moonnbreview-git-batch 0.2.0` |
 
 Run `./output/bin/main --help` on Linux/macOS or
 `./output/bin/main.exe --help` on Windows. Use the full executable path from other
@@ -46,7 +46,7 @@ moon work init moonnbreview your-app
 ```
 
 This toolchain writes a `moon.work` with `members = [...]`. In `your-app/moon.mod`,
-declare `import { "cn-hww/moonnbreview@0.1.0" }`. In its `moon.pkg`, import
+declare `import { "cn-hww/moonnbreview@0.2.0" }`. In its `moon.pkg`, import
 `"cn-hww/moonnbreview" @review` and the optional `/junit` or `/git` packages needed
 by the application. Test-only imports belong in an `import { ... } for "test"`
 block. Use the [compiled API workflow](../examples.mbt.md) for comparison, batch

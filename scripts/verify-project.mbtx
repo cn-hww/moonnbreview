@@ -1,0 +1,59 @@
+----
+import {
+  "moonbitlang/async@0.22.4",
+  "moonbitlang/async@0.22.4/shell",
+  "moonbitlang/async@0.22.4/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+async fn record(out : String, name : String, version : String, targets : Array[String], steps : Array[Json], complete : Bool) -> Unit {
+  let verified = if complete { targets } else { [] }
+  let result : Json = {"format":"moonnbreview/project-verification-1", "name":Json(name), "version":Json(version), "requested_targets":Json(targets), "verified_targets":Json(verified), "steps":Json(steps), "complete":Json(complete), "registry_publication_performed":false}
+  @fs.write_file(out + "/run.json", result.stringify(indent=2) + "\n")
+}
+
+async fn main {
+  let args = @env.args()
+  guard args.length() >= 2 && args.length() <= 3 && (args.length() == 2 || ["--portable", "--native"].contains(args[2])) else { fail("usage: verify-project.mbtx _build/NEW_DIRECTORY [--portable|--native]") }
+  let out = args[1]
+  guard out.has_prefix("_build/") && !out.contains("\\") && !out.contains(":") && out.split("/").all(part => part != "" && part != "." && part != "..") && !(@fs.exists(out)) else { fail("choose a fresh literal subdirectory of _build/") }
+  guard @json.parse(@fs.read_file("module-info.json").text()) is Object(info) && info["name"] is String(name) && info["version"] is String(version) else { fail("missing module version metadata; run scripts/sync-version.mbtx") }
+  let targets = if args.length() == 2 { ["wasm", "wasm-gc", "js", "native"] } else if args[2] == "--portable" { ["wasm", "wasm-gc", "js"] } else { ["native"] }
+  @fs.mkdir(out, recursive=true)
+  let steps : Array[Json] = []
+  record(out, name, version, targets, steps, false)
+  for (label, script, output) in [
+    ("code", "scripts/verify.mbtx", None),
+    ("notebooks", "scripts/verify-acceptance.mbtx", Some(out + "/notebooks")),
+    ("sarif", "scripts/verify-sarif.mbtx", Some(out + "/sarif")),
+    ("distribution", "scripts/verify-release.mbtx", None),
+  ] {
+    let argv = ["run", "--deny-warn", script]
+    if output is Some(path) { argv.push(path) }
+    if args.length() == 3 { argv.push(args[2]) }
+    println("Verifying " + label + "...")
+    let result = @shell.Cmd("moon", argv).output(timeout_ms=1800000, max_output_bytes=64000000) catch {
+      e => {
+        @fs.write_file(out + "/" + label + ".log", "Executor error: \{Repr(e)}\n")
+        steps.push({"stage":Json(label), "exit_code":2, "log":Json(label + ".log")})
+        record(out, name, version, targets, steps, false)
+        fail("verification could not execute " + label + "; inspect " + out + "/" + label + ".log")
+      }
+    }
+    @fs.write_file(out + "/" + label + ".log", result.stdout() + result.stderr())
+    steps.push({"stage":Json(label), "exit_code":Json(result.exit_code()), "log":Json(label + ".log")})
+    record(out, name, version, targets, steps, false)
+    guard result.exit_code() == 0 else { fail("verification failed at " + label + "; inspect " + out + "/" + label + ".log") }
+    println(label + " passed")
+  }
+  let distribution = @fs.read_file("_build/publish/verification.json").text()
+  guard @json.parse(distribution) is Object(verified) && verified["version"] == Json(version) && verified["name"] == Json(name) && verified["archive"] is String(archive) else { fail("distribution version disagrees with the project run") }
+  @fs.write_file(out + "/source-distribution.json", distribution)
+  let filename = name.replace_all(old="/", new="-") + "-" + version + ".zip"
+  guard archive == "_build/publish/" + filename else { fail("unexpected source archive path") }
+  @fs.write_file(out + "/" + filename, @fs.read_file(archive).binary())
+  record(out, name, version, targets, steps, true)
+  println("Project verification complete: " + out + "; executed " + targets.join(", "))
+}

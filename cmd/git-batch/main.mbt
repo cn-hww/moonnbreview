@@ -4,8 +4,10 @@ async fn main {
     let args = @env.args()
     if args.length() == 2 && ["--help", "-h"].contains(args[1]) {
       println(
+        "MoonNBReview " +
+        @review.version() +
+        " — committed notebook batch (Wasm/native)\n" +
         (
-          #|MoonNBReview 0.1.0 — committed notebook batch (Wasm/native)
           #|review|check|bundle REPO OLD_REF NEW_REF [MANIFEST] [--policy FILE]
           #|Omit MANIFEST to discover changed lowercase .ipynb files automatically.
           #|discover REPO OLD_REF NEW_REF prints the selected manifest-2 only.
@@ -22,7 +24,7 @@ async fn main {
       return
     }
     if args.length() == 2 && args[1] == "--version" {
-      println("moonnbreview-git-batch 0.1.0")
+      println("moonnbreview-git-batch " + @review.version())
       return
     }
     if args.length() >= 2 && args[1] == "discover" {

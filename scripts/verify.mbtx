@@ -75,7 +75,10 @@ async fn main {
   let args = @env.args()
   guard args.length() == 1 || args == [args[0], "--portable"] || args == [args[0], "--native"] else { fail("usage: verify.mbtx [--portable|--native]") }
   let targets = if args.length() == 2 && args[1] == "--portable" { ["wasm", "wasm-gc", "js"] } else if args.length() == 2 { ["native"] } else { ["wasm", "wasm-gc", "js", "native"] }
-  for path in ["scripts/verify.mbtx", "scripts/verify-approvals.mbtx", "scripts/verify-sarif.mbtx", "scripts/prepare-fixture.mbtx", "scripts/prepare-corpus.mbtx", "scripts/verify-acceptance.mbtx", "scripts/verify-git.mbtx", "scripts/ci-review.mbtx", "scripts/verify-consumer.mbtx", "scripts/verify-release.mbtx", "scripts/verify-files.mbtx"] {
+  println(command(["run", "--deny-warn", "scripts/sync-version.mbtx", "--check"], 0))
+  guard @json.parse(@fs.read_file("module-info.json").text()) is Object(module_info) && module_info["version"] is String(release_version) else { fail("missing module version metadata") }
+  println(command(["run", "--deny-warn", "scripts/verify-project-failures.mbtx"], 0))
+  for path in ["scripts/verify.mbtx", "scripts/verify-project.mbtx", "scripts/verify-project-failures.mbtx", "scripts/sync-version.mbtx", "scripts/verify-approvals.mbtx", "scripts/verify-sarif.mbtx", "scripts/prepare-fixture.mbtx", "scripts/prepare-corpus.mbtx", "scripts/verify-acceptance.mbtx", "scripts/verify-git.mbtx", "scripts/ci-review.mbtx", "scripts/verify-consumer.mbtx", "scripts/verify-release.mbtx", "scripts/verify-files.mbtx"] {
     ignore(command(["fmt", path], 0))
   }
   for args in [["fmt"], ["info"], ["check", "--target", "all", "--deny-warn"]] {
@@ -99,11 +102,11 @@ async fn main {
       let prefix = ["run", "--target", target, entry, "--"]
       let help_args = prefix.copy(); help_args.push("--help")
       let help = console_text(command(help_args, 0))
-      assert_true(help.contains("0.1.0") && help.contains("Exit:"))
+      assert_true(help.contains(release_version) && help.contains("Exit:"))
       help_args[5] = "-h"
       assert_eq(console_text(command(help_args, 0)), help)
       help_args[5] = "--version"
-      assert_eq(console_text(command(help_args, 0)), version + " 0.1.0\n")
+      assert_eq(console_text(command(help_args, 0)), version + " " + release_version + "\n")
       help_args.push("extra")
       ignore(command(help_args, 2))
     }

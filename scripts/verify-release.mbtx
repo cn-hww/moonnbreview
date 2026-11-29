@@ -54,14 +54,20 @@ async fn main {
   let args = @env.args()
   guard args.length() == 1 || args == [args[0], "--portable"] || args == [args[0], "--native"] else { fail("usage: verify-release.mbtx [--portable|--native]") }
   let repo = @fs.realpath(".").replace_all(old="\\", new="/")
+  println(command(repo, "moon", ["run", "--deny-warn", "scripts/sync-version.mbtx", "--check"]))
   println("Checking module metadata, command versions and source packaging...")
   let manifest = @fs.read_file("moon.mod").text()
   let name = field(manifest, "name")
   let version = field(manifest, "version")
   assert_eq(field(manifest, "license"), "MIT")
+  guard @json.parse(@fs.read_file("module-info.json").text()) is Object(module_info) else { fail("missing module version metadata") }
+  assert_eq(module_info["version"], Json(version))
+  assert_eq(module_info["name"], Json(name))
+  assert_eq(module_info["license"], Json("MIT"))
   let required = ["moon.mod", "moon.pkg", "LICENSE", "README.md", "THIRD_PARTY.md", "CHANGELOG.md", "CONTRIBUTING.md", "pkg.generated.mbti", "git/pkg.generated.mbti", "junit/pkg.generated.mbti", "fixtures/upstream/LICENSE", "fixtures/upstream/test4.ipynb", "docs/install.md", "docs/ci.md", "docs/release.md", "scripts/verify-consumer.mbtx"]
   for path in ["source_hunks.mbt", "diagnostic.mbt", "docs/source-hunks.md", "docs/diagnostics.md", "docs/acceptance.md", "scripts/verify-acceptance.mbtx", "scripts/prepare-corpus.mbtx", "fixtures/corpus/README.md", "fixtures/corpus/notebook-LICENSE", "fixtures/corpus/expected.json"] { required.push(path) }
   for path in ["approvals.mbt", "docs/approvals.md", "sarif/report.mbt", "sarif/pkg.generated.mbti", "docs/sarif.md", "scripts/verify-sarif.mbtx", "third_party/sarif/sarif-schema-2.1.0.json", "third_party/sarif/LICENSE.md", "third_party/sarif/README.md"] { required.push(path) }
+  for path in ["version.mbt", "module-info.json", "scripts/sync-version.mbtx", "scripts/verify-project.mbtx", "scripts/verify-project-failures.mbtx", "batch_approvals.mbt", "docs/batch-approvals.md"] { required.push(path) }
   guard @json.parse(@fs.read_file("fixtures/corpus/expected.json").text()) is Array(corpus) else { fail("expected corpus manifest") }
   for entry in corpus {
     guard entry is Object(row) && row["path"] is String(path) else { fail("invalid corpus entry") }
@@ -96,6 +102,11 @@ async fn main {
     assert_eq(@fs.read_file(repo + "/" + path).binary(), @fs.read_file(dir + "/" + path).binary())
   }
   guard !( @fs.exists(dir + "/.git") ) && !( @fs.exists(dir + "/_build") ) && !( @fs.exists(dir + "/.mooncakes") ) else { fail("development state leaked into distribution") }
+  ignore(command(dir, "moon", ["run", "--deny-warn", "scripts/prepare-fixture.mbtx"]))
+  ignore(command(dir, "moon", ["run", "--deny-warn", "scripts/prepare-corpus.mbtx"]))
+  for path in expected {
+    if path.has_prefix("fixtures/") { assert_eq(@fs.read_file(repo + "/" + path).binary(), @fs.read_file(dir + "/" + path).binary()) }
+  }
   println("Archive file/byte verification passed; executing extracted-module consumers...")
   let consumer_args = ["run", "--deny-warn", "scripts/verify-consumer.mbtx", "--git-repo", repo]
   if args.length() == 2 { consumer_args.push(args[1]) }
@@ -108,5 +119,24 @@ async fn main {
   guard @json.parse(@fs.read_file(dir + "/_build/doc/" + name + "/package_data.json").text()) is Object(api) &&
     api.get("name") == Some(Json(name)) && api.get("types") is Some(Array(types)) else { fail("invalid generated API metadata") }
   assert_true(types.iter().any(value => match value { Object(fields) => fields.get("name") == Some(Json("BatchReview")); _ => false }))
+  // Release drift must fail before rewriting generated metadata. Tamper only
+  // with the disposable extracted copy, then restore it before the final check.
+  let copied_manifest = @fs.read_file(dir + "/moon.mod").text()
+  let compiled_version = @fs.read_file(dir + "/version.mbt").binary()
+  let copied_info = @fs.read_file(dir + "/module-info.json").binary()
+  ignore(command(dir, "moon", ["run", "--deny-warn", "scripts/sync-version.mbtx", "--check"]))
+  let parts = version.split(".").collect()
+  let other_version = if parts[2] == "0" { parts[0] + "." + parts[1] + ".1" } else { parts[0] + "." + parts[1] + ".0" }
+  let changed_manifest = copied_manifest.replace(old="version = " + Json(version).stringify(), new="version = " + Json(other_version).stringify())
+  assert_true(changed_manifest != copied_manifest)
+  @fs.write_file(dir + "/moon.mod", changed_manifest)
+  let refused = @shell.Cmd("moon", ["run", "--deny-warn", "scripts/sync-version.mbtx", "--check"], cwd=dir).output()
+  guard refused.exit_code() != 0 && (refused.stdout() + refused.stderr()).contains("missing or stale") else { fail("version drift did not produce the expected refusal") }
+  assert_eq(@fs.read_file(dir + "/version.mbt").binary(), compiled_version)
+  assert_eq(@fs.read_file(dir + "/module-info.json").binary(), copied_info)
+  @fs.write_file(dir + "/moon.mod", copied_manifest)
+  ignore(command(dir, "moon", ["run", "--deny-warn", "scripts/sync-version.mbtx", "--check"]))
+  let verified : Json = {"format":"moonnbreview/source-distribution-1", "name":Json(name), "version":Json(version), "archive":Json("_build/publish/" + name.replace_all(old="/", new="-") + "-" + version + ".zip"), "files":Json(expected.length()), "version_drift_rejected":true, "fixtures_reproduced":true, "registry_publication_performed":false}
+  @fs.write_file(repo + "/_build/publish/verification.json", verified.stringify(indent=2) + "\n")
   println("Validated " + expected.length().to_string() + " exact archive files, external consumers and generated API docs for " + name + "@" + version + "; no registry publication performed.")
 }

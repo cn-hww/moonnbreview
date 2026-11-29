@@ -7,7 +7,7 @@ formatting, execution counters and rich-output payloads. It aligns cells by ID,
 separates source, output, attachment, metadata and extension changes, and records
 every policy-suppressed change with its reason. Inputs are never rewritten.
 
-The **initial usable source milestone (0.1.0)** is complete for the documented
+The **usable source release (0.2.0)** is complete for the documented
 review workflow. The package has **not been published to Mooncakes**.
 See [release scope and reproducible preflight](docs/release.md),
 [change history](CHANGELOG.md) and [contribution guide](CONTRIBUTING.md).
@@ -185,6 +185,21 @@ diffs, base64 image validation, trusted signatures or browser UI.
 Rich payloads are compared as data; no HTML, JavaScript or notebook code executes.
 
 ## Validation and development
+
+Run the complete source-release acceptance workflow with a fresh build directory:
+
+```sh
+python -m pip install jsonschema==4.26.0
+moon run --deny-warn scripts/verify-project.mbtx _build/final-review
+```
+
+It executes code/CLI/Git checks, real Notebook acceptance, independent SARIF schema
+validation, and source ZIP/consumer/install/API-documentation checks. Stage logs,
+full evidence, the source ZIP and a completion marker are retained together.
+Use `--portable` or `--native` only to limit execution explicitly. See
+[release verification and prerequisites](docs/release.md). `moon.mod` owns the
+version; `scripts/sync-version.mbtx` updates the compiled `version()` API and
+`module-info.json`, with non-mutating `--check` enforcement in every preflight.
 
 [Exact change approvals](docs/approvals.md) bind reviewed witnesses to the base
 notebook and policy. New or modified changes remain pending, with all original

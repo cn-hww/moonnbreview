@@ -1,0 +1,43 @@
+----
+import {
+  "moonbitlang/x@0.5.5/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+// Read this project's formatted quoted module fields, not arbitrary Moon syntax.
+fn field(manifest : String, key : String) -> String raise {
+  let prefix = key + " = "
+  let values = manifest.split("\n").filter_map(line => {
+    let line = line.trim().to_owned()
+    if line.has_prefix(prefix) { Some(line[prefix.length():].to_owned()) } else { None }
+  }).collect()
+  guard values.length() == 1 && @json.parse(values[0]) is String(value) else { fail("expected one quoted module field: " + key) }
+  value
+}
+
+fn main raise {
+  let args = @env.args()
+  guard args.length() == 1 || (args.length() == 2 && args[1] == "--check") else { fail("usage: sync-version.mbtx [--check]") }
+  let check = args.length() == 2
+  let manifest = @fs.read_file_to_string("moon.mod")
+  let name = field(manifest, "name")
+  let version = field(manifest, "version")
+  let license = field(manifest, "license")
+  let parts = version.split(".").collect()
+  guard version.length() <= 64 && parts.length() == 3 && parts.iter().all(part => !part.is_empty() && (part.length() == 1 || !part.has_prefix("0")) && part.iter().all(c => c >= '0' && c <= '9')) else {
+    fail("source release version must be major.minor.patch without leading zeros")
+  }
+  let source = "///|\n/// Version of the compiled library and command line tools.\npub fn version() -> String {\n  " + Json(version).stringify() + "\n}\n"
+  let metadata : Json = {"format":"moonnbreview/module-info-1", "name":Json(name), "version":Json(version), "license":Json(license)}
+  for (path, expected) in [("version.mbt", source), ("module-info.json", metadata.stringify(indent=2) + "\n")] {
+    if check {
+      let current = @fs.read_file_to_string(path) catch { _ => "" }
+      guard current == expected else { fail(path + " is missing or stale; run moon run scripts/sync-version.mbtx") }
+    } else {
+      @fs.write_string_to_file(path, expected)
+    }
+  }
+  println("Module version metadata " + (if check { "verified: " } else { "synchronized: " }) + version)
+}

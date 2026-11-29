@@ -4,8 +4,10 @@ async fn main {
     let args = @env.args()
     if args.length() == 2 && ["--help", "-h"].contains(args[1]) {
       println(
+        "MoonNBReview " +
+        @review.version() +
+        " — committed notebook review (Wasm/native)\n" +
         (
-          #|MoonNBReview 0.1.0 — committed notebook review (Wasm/native)
           #|review|check|bundle REPO OLD_REF NEW_REF OLD_PATH [--new-path NEW_PATH]
           #|--policy FILE; check only: --gate FILE
           #|review/check: --format json|markdown|html
@@ -20,7 +22,7 @@ async fn main {
       return
     }
     if args.length() == 2 && args[1] == "--version" {
-      println("moonnbreview-git 0.1.0")
+      println("moonnbreview-git " + @review.version())
       return
     }
     guard args.length() >= 6 && ["review", "check", "bundle"].contains(args[1]) else {
