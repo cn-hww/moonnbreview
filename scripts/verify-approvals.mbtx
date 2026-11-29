@@ -8,8 +8,8 @@ import {
 }
 ----
 
-async fn cli(target : String, args : Array[String], expected : Int) -> String {
-  let argv = ["run", "--deny-warn", "--target", target, "cmd/main", "--"]
+async fn cli(target : String, args : Array[String], expected : Int, entry~ : String = "cmd/main") -> String {
+  let argv = ["run", "--deny-warn", "--target", target, entry, "--"]
   for arg in args { argv.push(arg) }
   let result = @shell.Cmd("moon", argv).output(timeout_ms=300000, max_output_bytes=16000000)
   guard result.exit_code() == expected else { println(result.stdout()); println(result.stderr()); fail("unexpected approvals CLI exit") }
@@ -58,5 +58,30 @@ async fn main {
   assert_eq(cli(target, ["assess", path, approved_path], 0), report)
   assert_eq(@fs.read_file("fixtures/before.ipynb").binary(), before)
   assert_eq(@fs.read_file("fixtures/after.ipynb").text(), after)
+  let base_path = dir + "/base.ipynb"
+  let proposed_path = dir + "/proposed.ipynb"
+  let manifest_path = dir + "/manifest.json"
+  let batch_path = dir + "/batch.json"
+  let batch_approvals = dir + "/batch-approvals.json"
+  @fs.write_file(base_path, before)
+  @fs.write_file(proposed_path, after)
+  let manifest : Json = {"format":"moonnbreview/manifest-2", "pairs":[{"id":"lesson", "old":Json(base_path), "new":Json(proposed_path)}, {"id":"stable", "old":Json(base_path), "new":Json(base_path)}]}
+  @fs.write_file(manifest_path, manifest.stringify())
+  let batch = cli(target, ["bundle", manifest_path, "--policy", "fixtures/policy.json"], 0, entry="cmd/batch")
+  @fs.write_file(batch_path, batch)
+  @fs.write_file(batch_approvals, cli(target, ["approvals", batch_path], 0, entry="cmd/batch"))
+  let approved_batch = cli(target, ["assess", batch_path, batch_approvals], 0, entry="cmd/batch")
+  guard @json.parse(approved_batch) is Object(approved_root) else { fail("missing batch approval result") }
+  assert_eq(approved_root["report"], @json.parse(cli(target, ["replay", batch_path], 1, entry="cmd/batch")))
+  @fs.write_file(proposed_path, Json(changed).stringify())
+  @fs.write_file(batch_path, cli(target, ["bundle", manifest_path, "--policy", "fixtures/policy.json"], 0, entry="cmd/batch"))
+  ignore(cli(target, ["assess", batch_path, batch_approvals], 1, entry="cmd/batch"))
+  let mixed : Json = {"format":"moonnbreview/manifest-2", "pairs":[{"id":"bad", "old":Json(dir + "/missing.ipynb"), "new":Json(proposed_path)}, {"id":"lesson", "old":Json(base_path), "new":Json(proposed_path)}, {"id":"stable", "old":Json(base_path), "new":Json(base_path)}]}
+  @fs.write_file(manifest_path, mixed.stringify())
+  @fs.write_file(batch_path, cli(target, ["bundle", manifest_path, "--policy", "fixtures/policy.json"], 2, entry="cmd/batch"))
+  ignore(cli(target, ["assess", batch_path, batch_approvals], 2, entry="cmd/batch"))
+  ignore(cli(target, ["approvals", batch_path], 2, entry="cmd/batch"))
+  @fs.write_file(batch_path, batch)
+  assert_eq(cli(target, ["assess", batch_path, batch_approvals], 0, entry="cmd/batch"), approved_batch)
   println("Exact approvals, new/stale evidence, gates, replay and CLI 0/1/2 passed on " + target)
 }

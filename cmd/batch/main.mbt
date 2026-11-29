@@ -62,6 +62,7 @@ fn main {
         (
           #|MoonNBReview 0.1.0 — notebook file batch
           #|review|check|bundle MANIFEST [--policy FILE]
+          #|approvals BATCH_BUNDLE; assess BATCH_BUNDLE APPROVALS [--gate FILE]
           #|replay BATCH_BUNDLE [--format json|junit|markdown|sarif]
           #|review/check/replay: --format json|junit|markdown|sarif
           #|check/bundle only: --gate FILE (blocking categories)
@@ -76,6 +77,35 @@ fn main {
     }
     if args.length() == 2 && args[1] == "--version" {
       println("moonnbreview-batch 0.1.0")
+      return
+    }
+    if args.length() >= 2 && ["approvals", "assess"].contains(args[1]) {
+      guard args.length() >= 3 else {
+        fail("expected approvals BATCH_BUNDLE or assess BATCH_BUNDLE APPROVALS")
+      }
+      let batch = @review.BatchReview::from_bundle(read(args[2]))
+      if args[1] == "approvals" {
+        guard args.length() == 3 else { fail("usage: approvals BATCH_BUNDLE") }
+        println(@review.BatchApprovalSet::capture(batch).to_json())
+        if batch.exit_code() == 2 {
+          finish(2)
+        }
+      } else {
+        guard args.length() == 4 || (args.length() == 6 && args[4] == "--gate") else {
+          fail("usage: assess BATCH_BUNDLE APPROVALS [--gate FILE]")
+        }
+        let gate = if args.length() == 6 {
+          Some(@review.Gate::from_json(read(args[5])))
+        } else {
+          None
+        }
+        let assessed = @review.BatchApprovalSet::from_json(read(args[3])).evaluate(
+          batch,
+          gate~,
+        )
+        println(assessed.to_json())
+        finish(assessed.exit_code())
+      }
       return
     }
     guard args.length() >= 3 &&

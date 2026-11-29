@@ -189,6 +189,8 @@ Rich payloads are compared as data; no HTML, JavaScript or notebook code execute
 [Exact change approvals](docs/approvals.md) bind reviewed witnesses to the base
 notebook and policy. New or modified changes remain pending, with all original
 evidence retained; `approvals` and `assess` provide the portable CLI workflow.
+The [batch approval workflow](docs/batch-approvals.md) applies the same rules to
+retained file/Git batches, with exact per-file identity and error continuation.
 
 [SARIF 2.1.0 export](docs/sarif.md) maps batch gates, suppressed changes and errors
 to standard review results with complete Notebook evidence. Use batch

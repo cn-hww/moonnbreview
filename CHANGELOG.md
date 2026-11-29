@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Batch approval snapshots and offline assessment with exact manifest identities,
+  selective witness approvals, per-pair stale/error recovery, preserved complete
+  evidence and an approval-aware 0/1/2 CLI workflow for file/Git bundles.
+
 - Notebook-specific SARIF 2.1.0 projection with exact artifact URI encoding,
   logical cell locations, complete evidence, gate/suppression/error mapping,
   offline replay, explicit budgets and independent official-schema validation.

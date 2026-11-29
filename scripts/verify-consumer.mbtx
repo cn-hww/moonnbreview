@@ -93,6 +93,8 @@ async fn main {
     #|  let m = @review.Manifest::new([{id:"lesson",old_path:"lesson.ipynb",new_path:"lesson.ipynb"}])
     #|  let b = m.review_sides(_ => before, _ => after, policy=p, retain_inputs=true)
     #|  assert_eq(b.exit_code(), 1)
+    #|  let approvals = @review.BatchApprovalSet::capture(b)
+    #|  assert_eq(@review.BatchApprovalSet::from_json(approvals.to_json()).evaluate(b).exit_code(), 0)
     #|  assert_eq(@review.BatchReview::from_bundle(b.to_bundle()).to_json(), b.to_json())
     #|  assert_true(b.to_markdown().contains("## Notebook 1: blocked"))
     #|  assert_true(@junit.render(b).contains("NotebookGateBlocked"))

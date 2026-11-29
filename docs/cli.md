@@ -1,5 +1,8 @@
 # Command reference
 
+File batch `approvals BATCH_BUNDLE` and `assess BATCH_BUNDLE APPROVALS [--gate FILE]`
+provide [batch approval assessment](batch-approvals.md), also for Git-captured bundles.
+
 Both batch entries additionally accept `--format sarif` for review/check, and file
 batch replay. Existing exit codes apply. See [SARIF semantics](sarif.md).
 

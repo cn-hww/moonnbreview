@@ -87,7 +87,16 @@ pub fn ApprovalSet::from_json(text : String) -> ApprovalSet raise ReviewError {
       "expected approvals-1 fields format, comparison, selected only",
     )
   }
-  let indices = values.mapi((i, value) => {
+  let indices = approval_indices(values)
+  ApprovalSet::capture(
+    Comparison::from_bundle(canonical(fields["comparison"])),
+    indices=Some(indices),
+  )
+}
+
+///|
+fn approval_indices(values : Array[Json]) -> Array[Int32] raise ReviewError {
+  values.mapi((i, value) => {
     guard value is Number(n, ..) && n >= 0 && n <= 49999 && n.floor() == n else {
       raise Invalid(
         "/selected/" + i.to_string() + ": expected active change index 0..49999",
@@ -95,10 +104,6 @@ pub fn ApprovalSet::from_json(text : String) -> ApprovalSet raise ReviewError {
     }
     n.to_int()
   })
-  ApprovalSet::capture(
-    Comparison::from_bundle(canonical(fields["comparison"])),
-    indices=Some(indices),
-  )
 }
 
 ///|

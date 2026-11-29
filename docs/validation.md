@@ -332,3 +332,14 @@ default artifacts, exact Git/file replay equivalence, successful SARIF despite X
 refusal, and separate SARIF refusal diagnostics with JSON/bundles retained. Schema
 compliance is independently tested; no GitHub code-scanning upload or PR annotation
 display is claimed by these local checks.
+
+## Batch approval workflow (2026-11-29)
+
+Eight blocks verify order-independent exact pair identities, complete evidence,
+new/reverted witnesses, base/policy/path mismatches, error continuation and
+precedence, retained input errors, copied selections, file presence, empty batches,
+unused pairs, strict imports and the 64/65-pair boundary. Totals: 181 Wasm/native,
+162 JS and 159 Wasm-GC. The portable complete verifier passed, including file/Git
+bundle approval capture and offline assessment, new pending evidence, errors and
+recovery. All 181 native tests actually executed under Linux; the previously
+recorded third-party async C warnings remain applicable.
